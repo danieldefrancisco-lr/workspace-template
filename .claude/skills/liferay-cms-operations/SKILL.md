@@ -17,11 +17,11 @@ Adapted from the workspace's Gemini skill of the same name. The read-only facts 
 - Seeding multilingual content entries into a Space
 - Repeating blocks inside a content item ("a publication has several formats"), or rebuilding a Web Content structure with repeatable fieldsets as a CMS structure
 
-CMP projects and tasks, which are built on the same model, are `liferay-cmp-operations`. Object definitions outside the CMS are `manage-objects`.
+CMP projects and tasks, which are built on the same model, are `liferay-cmp-operations`. Object definitions outside the CMS are `liferay-managed-manage-objects`.
 
 ## Prerequisites
 
-- **Flags:** the CMS APIs need `LPD-17564` on 2026.Q1 and 2026.Q2, and no flag from 2026.Q3 (`rules/headless-apis.md` → "headless-asset-library and headless-object (CMS)"). See `feature-flags`.
+- **Flags:** the CMS APIs need `LPD-17564` on 2026.Q1 and 2026.Q2, and no flag from 2026.Q3 (`rules/liferay-managed-headless-apis.md` → "headless-asset-library and headless-object (CMS)"). See `liferay-managed-feature-flags`.
 - **Delivery:** Spaces, structures and seed entries are part of what you hand over. Follow CLAUDE.md → "Deliver Through Client Extensions": put object definitions in the site initializer or a `batch` CET where they fit. When a live REST script is unavoidable, keep it next to the client extension and tell the user it is a step that runs after deployment.
 - **Resolve every ID per portal.** None of the numeric IDs, short codes or ERCs in the examples carry across instances.
 
@@ -46,7 +46,7 @@ CMP projects and tasks, which are built on the same model, are `liferay-cmp-oper
   - Put it in the create call's `objectFields`: `{"name": "title", "businessType": "Text", "DBType": "String", "type": "String", "localized": true, "indexed": true, "required": true, "label": {...}}`, and set `titleObjectFieldName: "title"`.
   - Never add a second field for the same purpose, such as `name` or `titol` from a migrated structure. Map it to `title`.
   - On every entry, send `title` in the default locale **and** `title_i18n` with each translation. Without them the asset shows as blank or `None` in the CMS.
-- **Keep the whole `objectDefinitionSettings` list on every PATCH.** `PATCH /o/object-admin/v1.0/object-definitions/{id}` **replaces** the list, so a PATCH of anything else that sends a partial list (or, as seen, a PATCH carrying only `titleObjectFieldName`) can drop `acceptAllGroups`. From then on every entry write in a Space answers a bare `404` (`manage-objects` → "Objects Scoped at the Depot Level Reject Writes Outside Their Accepted Depots"). Read the current settings, merge, and send the full list. `visible` and `sitemapable`, which the system structures carry, are refused on a custom definition (`ObjectDefinitionSettingNameException.NotAllowedNames`); `domain: space` is accepted (*verified on 2026.Q4*).
+- **Keep the whole `objectDefinitionSettings` list on every PATCH.** `PATCH /o/object-admin/v1.0/object-definitions/{id}` **replaces** the list, so a PATCH of anything else that sends a partial list (or, as seen, a PATCH carrying only `titleObjectFieldName`) can drop `acceptAllGroups`. From then on every entry write in a Space answers a bare `404` (`liferay-managed-manage-objects` → "Objects Scoped at the Depot Level Reject Writes Outside Their Accepted Depots"). Read the current settings, merge, and send the full list. `visible` and `sitemapable`, which the system structures carry, are refused on a custom definition (`ObjectDefinitionSettingNameException.NotAllowedNames`); `domain: space` is accepted (*verified on 2026.Q4*).
 
 ### Folders Are Object Entry Folders
 
@@ -79,7 +79,7 @@ An attachment field of a structure takes the ID of a file that a CMS file entry 
 
    Then read **`file.id`** from the response. That is the ID an attachment field expects. Neither the raw document ID nor the entry's own `id` works (see Troubleshooting).
 
-**The attachment field itself must use a CMS file source.** In a structure, set the `Attachment` field's `fileSource` setting to `CMSBasicDocument` (or `userComputerToCMSBasicDocument`). With `documentsAndMedia`, every write answers `400 "The value is invalid for object field"` **even when the value is the right `file.id`**, because `ObjectEntryLocalServiceImpl._validateGroup` rejects Documents and Media sources on a depot group (*verified on 2026.Q4*; the full matrix is in `manage-objects` → "Attachment `fileSource` — Verified Matrix"). A published field's `fileSource` can be fixed with `PUT /o/object-admin/v1.0/object-fields/{id}` and the full field body.
+**The attachment field itself must use a CMS file source.** In a structure, set the `Attachment` field's `fileSource` setting to `CMSBasicDocument` (or `userComputerToCMSBasicDocument`). With `documentsAndMedia`, every write answers `400 "The value is invalid for object field"` **even when the value is the right `file.id`**, because `ObjectEntryLocalServiceImpl._validateGroup` rejects Documents and Media sources on a depot group (*verified on 2026.Q4*; the full matrix is in `liferay-managed-manage-objects` → "Attachment `fileSource` — Verified Matrix"). A published field's `fileSource` can be fixed with `PUT /o/object-admin/v1.0/object-fields/{id}` and the full field body.
 
 *Verified:* `L_CMS_BASIC_DOCUMENT` has `restContextPath` `/o/cms/basic-documents` and scope `depot`, and `GET /o/cms/basic-documents/scopes/{spaceSiteId}` lists a Space's files.
 
@@ -93,7 +93,7 @@ Vocabularies that the CMS can use must be created in the internal **CMS site**. 
   - `"projects": [{"id": -1}]`, which makes it available in all CMP projects;
   - `"visibilityType": "PUBLIC"`;
   - `"assetTypes": [{"required": false, "subtype": "AllAssetSubtypes", "type": "AllAssetTypes", "typeId": 0}]`.
-- Category quirks (sibling names must be unique, the `PUT` by ERC needs `multiValued`) are in `rules/headless-apis.md` → "headless-admin-taxonomy".
+- Category quirks (sibling names must be unique, the `PUT` by ERC needs `multiValued`) are in `rules/liferay-managed-headless-apis.md` → "headless-admin-taxonomy".
 
 ### Repeatable Groups Are Child Definitions on an Edge Relationship
 
@@ -113,14 +113,14 @@ A block of fields that repeats inside one content item (formats of a publication
   }
   ```
 
-  Read them back with `nestedFields=formats&nestedFieldsDepth=1` on the parent. This works only for edge relationships; for the limits of children reached by ID, see `manage-objects` → "Edge Relationships Make Children Unreachable by ID".
+  Read them back with `nestedFields=formats&nestedFieldsDepth=1` on the parent. This works only for edge relationships; for the limits of children reached by ID, see `liferay-managed-manage-objects` → "Edge Relationships Make Children Unreachable by ID".
 - **Do not give new children an `externalReferenceCode` in that body.** With an ERC on each new child, the whole create answered a bare `404`; without, the same body worked. The likely reading, not confirmed in source, is that a nested ERC is looked up as an existing child to link.
 - **A `PUT` of the item with a nested array answered `404`** after its children had been created without ERCs. A `PUT` or `PATCH` of the item without the nested arrays works. For seed data, delete the item (the `cascade` removes its children) and create it again. How to edit one child in place was not tested.
 - **Each published structure and group gets its own MCP tool set**, `c-<plural>` (for example `c-r17publicacios`), with `postScopeScopeKey`, `getScopeScopeKeyByExternalReferenceCode`, `putScopeScopeKeyByExternalReferenceCode` and `deleteScopeScopeKeyByExternalReferenceCode`. Only the multipart upload of a raw file needs plain REST.
 
 ## Workflow
 
-Examples use `BASE` for the portal URL (`http://localhost:${PORT}` locally) and Basic auth as in `rules/headless-apis.md`.
+Examples use `BASE` for the portal URL (`http://localhost:${PORT}` locally) and Basic auth as in `rules/liferay-managed-headless-apis.md`.
 
 ### 1. Create the Space
 
@@ -134,7 +134,7 @@ r = requests.post(f"{BASE}/o/headless-asset-library/v1.0/asset-libraries", auth=
 space_id, space_site_id = r.json()["id"], r.json()["siteId"]
 ```
 
-Set the Space's friendly URL with care, because file URLs depend on it. `rules/headless-apis.md` covers it and warns never to `PUT /headless-admin-site/.../sites/{libraryERC}`.
+Set the Space's friendly URL with care, because file URLs depend on it. `rules/liferay-managed-headless-apis.md` covers it and warns never to `PUT /headless-admin-site/.../sites/{libraryERC}`.
 
 ### 2. Create CMS Vocabularies and Categories
 
@@ -154,7 +154,7 @@ vocabulary_id = r.json()["id"]
 
 ### 3. Register the Content Structure
 
-Load `manage-objects` first: it holds the rules on field types, picklists and publishing. Then:
+Load `liferay-managed-manage-objects` first: it holds the rules on field types, picklists and publishing. Then:
 
 ```python
 r = requests.post(f"{BASE}/o/object-admin/v1.0/object-definitions", auth=auth, json={
@@ -226,7 +226,7 @@ requests.post(f"{BASE}/o/c/knowledgeprocedures/scopes/{space_site_id}", auth=aut
 })
 ```
 
-Entries are scoped by Space: the collection without `/scopes/{…}` answers `409` (`rules/headless-apis.md`). *Verified* on the CMP collections, which are scoped the same way: the `{…}` segment accepts the space's group ID, its ERC, or its group key.
+Entries are scoped by Space: the collection without `/scopes/{…}` answers `409` (`rules/liferay-managed-headless-apis.md`). *Verified* on the CMP collections, which are scoped the same way: the `{…}` segment accepts the space's group ID, its ERC, or its group key.
 
 ## Troubleshooting
 
@@ -246,6 +246,6 @@ Entries are scoped by Space: the collection without `/scopes/{…}` answers `409
 
 ## References
 
-- `rules/headless-apis.md`: CMS endpoints, library friendly URLs, taxonomy quirks, and searching the text inside an entry's file.
-- `manage-objects`: field and picklist rules for structures, the attachment `fileSource` matrix, accepted depots, and edge relationships.
+- `rules/liferay-managed-headless-apis.md`: CMS endpoints, library friendly URLs, taxonomy quirks, and searching the text inside an entry's file.
+- `liferay-managed-manage-objects`: field and picklist rules for structures, the attachment `fileSource` matrix, accepted depots, and edge relationships.
 - `liferay-cmp-operations`: projects, tasks and links built on the same model.

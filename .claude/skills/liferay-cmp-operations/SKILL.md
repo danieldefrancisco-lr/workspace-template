@@ -20,7 +20,7 @@ Spaces, structures, folders and files are `liferay-cms-operations`.
 
 ## Prerequisites
 
-- **Flags:** the same as the CMS module: `LPD-17564` on 2026.Q1 and 2026.Q2, and no flag from 2026.Q3. See `feature-flags`.
+- **Flags:** the same as the CMS module: `LPD-17564` on 2026.Q1 and 2026.Q2, and no flag from 2026.Q3. See `liferay-managed-feature-flags`.
 - **Delivery:** projects and tasks are usually demo or seed data. Follow CLAUDE.md → "Deliver Through Client Extensions": if they belong to the deliverable, script them next to the client extension and run the script after deployment.
 - **Resolve every ID, ERC and class name per portal.** The numbers below are examples.
 
@@ -161,4 +161,4 @@ Run end to end on a local 2026.Q4.1 bundle on 2026-12-14 (MOEVE demo), every wri
 ## References
 
 - `liferay-cms-operations`: Spaces, files (`CMSBasicDocument`) and CMS vocabularies, the usual link targets.
-- `rules/headless-apis.md`: CMS scoping, pagination by `totalCount`, and encoding an ERC in a path.
+- `rules/liferay-managed-headless-apis.md`: CMS scoping, pagination by `totalCount`, and encoding an ERC in a path.
